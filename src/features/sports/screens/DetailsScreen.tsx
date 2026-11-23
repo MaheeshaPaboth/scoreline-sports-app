@@ -1,292 +1,156 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
-  View,
-  Text,
+  ActivityIndicator,
   Image,
+  Pressable,
   ScrollView,
   StyleSheet,
-  TouchableOpacity,
-  Linking,
+  Text,
+  View,
 } from 'react-native';
+import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import Feather from 'react-native-vector-icons/Feather';
-import { RouteProp } from '@react-navigation/native';
-import { NativeStackNavigationProp } from '@react-navigation/native-stack';
+
 import { HomeStackParamList } from '../../../navigation/types';
 import { useAppDispatch, useAppSelector } from '../../../app/store';
-import { fetchSportsItemDetails, clearSelectedItem } from '../slice/sportsSlice';
 import { toggleFavourite } from '../../favourites/slice/favouritesSlice';
-import { LoadingView } from '../../../shared/components/LoadingView';
-import { ErrorView } from '../../../shared/components/ErrorView';
-import { PrimaryButton } from '../../../shared/components/PrimaryButton';
-import { Card } from '../../../shared/components/Card';
-import { useAppTheme } from '../../../shared/hooks/useAppTheme';
-import { spacing } from '../../../theme/spacing';
-import { typography } from '../../../theme/typography';
+import { SportsTeam } from '../../../shared/services/storage';
+import { colors, spacing, typography } from '../../../theme';
 
-type DetailsRouteProp = RouteProp<HomeStackParamList, 'Details'>;
-type DetailsNavigationProp = NativeStackNavigationProp<HomeStackParamList, 'Details'>;
+type Props = NativeStackScreenProps<HomeStackParamList, 'Details'>;
 
-interface Props {
-  route: DetailsRouteProp;
-  navigation: DetailsNavigationProp;
-}
-
-export const DetailsScreen: React.FC<Props> = ({ route, navigation: _navigation }) => {
-  const { itemId } = route.params; // ID ONLY passed from Home
-  const { theme } = useAppTheme();
+export default function DetailsScreen({ route }: Props) {
+  const { itemId } = route.params;
   const dispatch = useAppDispatch();
-  const { selectedItem, detailsLoading, detailsError } = useAppSelector(
-    state => state.sports
-  );
-  const favourites = useAppSelector(state => state.favourites.items);
 
-  const isFavourite = selectedItem
-    ? favourites.some(f => f.id === selectedItem.id)
-    : false;
+  const isOffline = useAppSelector((state) => state.sports.isOffline);
+  const cachedItems = useAppSelector((state) => state.sports.items);
+  const favourites = useAppSelector((state) => state.favourites.items);
 
-  useEffect(() => {
-    dispatch(fetchSportsItemDetails(itemId));
+  const [team, setTeam] = useState<SportsTeam | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
-    return () => {
-      dispatch(clearSelectedItem());
-    };
-  }, [dispatch, itemId]);
+  const isFavourite = favourites.some((fav) => fav.idTeam === itemId);
 
-  if (detailsLoading && !selectedItem) {
-    return <LoadingView message="Loading team details..." />;
-  }
+  const loadDetails = async () => {
+    setLoading(true);
+    setError(null);
 
-  if (detailsError && !selectedItem) {
-    return (
-      <ErrorView
-        message={detailsError}
-        onRetry={() => dispatch(fetchSportsItemDetails(itemId))}
-      />
-    );
-  }
+    // Offline fallback using locally stored items or favourites
+    if (isOffline) {
+      const localMatch =
+        favourites.find((f) => f.idTeam === itemId) ??
+        cachedItems.find((c) => c.idTeam === itemId) ??
+        null;
+      setTeam(localMatch);
+      if (!localMatch) {
+        setError('Item details unavailable offline.');
+      }
+      setLoading(false);
+      return;
+    }
 
-  if (!selectedItem) {
-    return null;
-  }
-
-  const openWebsite = () => {
-    if (selectedItem.website) {
-      Linking.openURL(selectedItem.website).catch(() => {});
+    try {
+      const res = await fetch(
+        `https://www.thesportsdb.com/api/v1/json/3/lookupteam.php?id=${itemId}`
+      );
+      const data = await res.json();
+      if (data.teams && data.teams.length > 0) {
+        setTeam(data.teams[0]);
+      } else {
+        setError('Team not found.');
+      }
+    } catch {
+      setError('Failed to load team details.');
+    } finally {
+      setLoading(false);
     }
   };
 
+  useEffect(() => {
+    loadDetails();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [itemId, isOffline]);
+
+  if (loading) {
+    return (
+      <View style={styles.center}>
+        <ActivityIndicator size="large" color={colors.primary} />
+      </View>
+    );
+  }
+
+  if (error || !team) {
+    return (
+      <View style={styles.center}>
+        <Text style={styles.errorText}>{error ?? 'No details available'}</Text>
+        <Pressable style={styles.retryBtn} onPress={loadDetails}>
+          <Text style={styles.retryText}>Retry</Text>
+        </Pressable>
+      </View>
+    );
+  }
+
   return (
-    <ScrollView
-      style={[styles.container, { backgroundColor: theme.colors.background }]}
-      contentContainerStyle={styles.scrollContent}
-    >
-      {/* Banner / Header Image */}
-      {selectedItem.bannerUrl ? (
-        <Image
-          source={{ uri: selectedItem.bannerUrl }}
-          style={styles.banner}
-          resizeMode="cover"
-        />
-      ) : null}
+    <ScrollView contentContainerStyle={styles.container}>
+      <Image source={{ uri: team.strBadge }} style={styles.badge} resizeMode="contain" />
 
-      <View style={styles.body}>
-        {/* Header & Favorite Toggle */}
-        <View style={styles.badgeHeaderRow}>
-          <View
-            style={[
-              styles.badgeContainer,
-              { backgroundColor: theme.colors.surface, borderColor: theme.colors.border },
-            ]}
-          >
-            <Image
-              source={{ uri: selectedItem.badgeUrl }}
-              style={styles.badgeImage}
-              resizeMode="contain"
-            />
-          </View>
-
-          <View style={styles.titleColumn}>
-            <Text style={[styles.title, { color: theme.colors.textPrimary }]}>
-              {selectedItem.name}
-            </Text>
-            <Text style={[styles.subtitle, { color: theme.colors.textSecondary }]}>
-              {selectedItem.league} • {selectedItem.country}
-            </Text>
-          </View>
+      <View style={styles.headerRow}>
+        <View style={{ flex: 1 }}>
+          <Text style={styles.title}>{team.strTeam}</Text>
+          <Text style={styles.subtitle}>
+            {team.strLeague} • {team.strStadium}
+          </Text>
         </View>
 
-        {/* Favorite Toggle Action Button */}
-        <PrimaryButton
-          title={isFavourite ? 'Remove from Favourites' : 'Add to Favourites'}
-          iconName="heart"
-          variant={isFavourite ? 'danger' : 'primary'}
-          onPress={() => dispatch(toggleFavourite(selectedItem))}
-          style={styles.favToggleButton}
-          testID="toggle-favourite-button"
-        />
-
-        {/* Key Info Card */}
-        <Card style={styles.infoCard}>
-          <Text style={[styles.sectionHeading, { color: theme.colors.textPrimary }]}>
-            Team Information
-          </Text>
-
-          <View style={styles.infoRow}>
-            <View style={styles.infoCol}>
-              <Feather name="globe" size={16} color={theme.colors.primary} />
-              <Text style={[styles.infoLabel, { color: theme.colors.textSecondary }]}>
-                Country
-              </Text>
-              <Text style={[styles.infoValue, { color: theme.colors.textPrimary }]}>
-                {selectedItem.country}
-              </Text>
-            </View>
-
-            <View style={styles.infoCol}>
-              <Feather name="calendar" size={16} color={theme.colors.primary} />
-              <Text style={[styles.infoLabel, { color: theme.colors.textSecondary }]}>
-                Formed Year
-              </Text>
-              <Text style={[styles.infoValue, { color: theme.colors.textPrimary }]}>
-                {selectedItem.formedYear || 'N/A'}
-              </Text>
-            </View>
-
-            <View style={styles.infoCol}>
-              <Feather name="map-pin" size={16} color={theme.colors.primary} />
-              <Text style={[styles.infoLabel, { color: theme.colors.textSecondary }]}>
-                Stadium
-              </Text>
-              <Text
-                style={[styles.infoValue, { color: theme.colors.textPrimary }]}
-                numberOfLines={1}
-              >
-                {selectedItem.stadium || 'N/A'}
-              </Text>
-            </View>
-          </View>
-
-          {selectedItem.website ? (
-            <TouchableOpacity
-              onPress={openWebsite}
-              style={[
-                styles.websiteRow,
-                { borderTopColor: theme.colors.border },
-              ]}
-              accessibilityLabel="Open official website"
-            >
-              <Feather name="external-link" size={16} color={theme.colors.primary} />
-              <Text style={[styles.websiteText, { color: theme.colors.primary }]}>
-                Visit Official Website
-              </Text>
-            </TouchableOpacity>
-          ) : null}
-        </Card>
-
-        {/* Description Section */}
-        <Card style={styles.descriptionCard}>
-          <Text style={[styles.sectionHeading, { color: theme.colors.textPrimary }]}>
-            About {selectedItem.name}
-          </Text>
-          <Text style={[styles.descriptionText, { color: theme.colors.textSecondary }]}>
-            {selectedItem.description}
-          </Text>
-        </Card>
+        <Pressable
+          style={styles.favButton}
+          onPress={() => dispatch(toggleFavourite(team))}
+          accessibilityLabel="Toggle Favourite"
+        >
+          <Feather
+            name="heart"
+            size={24}
+            color={isFavourite ? colors.error : colors.textSecondary}
+          />
+        </Pressable>
       </View>
+
+      <Text style={styles.description}>
+        {team.strDescriptionEN || 'No description available for this team.'}
+      </Text>
     </ScrollView>
   );
-};
+}
+
+export { DetailsScreen };
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-  },
-  scrollContent: {
-    paddingBottom: spacing.xxl,
-  },
-  banner: {
-    width: '100%',
-    height: 180,
-  },
-  body: {
-    padding: spacing.lg,
-  },
-  badgeHeaderRow: {
-    flexDirection: 'row',
+  container: { padding: spacing.lg, backgroundColor: colors.background, flexGrow: 1 },
+  center: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: spacing.lg },
+  badge: { width: 140, height: 140, alignSelf: 'center', marginBottom: spacing.lg },
+  headerRow: { flexDirection: 'row', alignItems: 'center', marginBottom: spacing.md },
+  title: { ...typography.heading, color: colors.textPrimary },
+  subtitle: { ...typography.caption, color: colors.textSecondary, marginTop: spacing.xs },
+  favButton: {
+    minWidth: spacing.minTouchTarget,
+    minHeight: spacing.minTouchTarget,
+    justifyContent: 'center',
     alignItems: 'center',
-    marginBottom: spacing.lg,
-  },
-  badgeContainer: {
-    width: 80,
-    height: 80,
-    borderRadius: spacing.borderRadiusMd,
+    backgroundColor: colors.surface,
+    borderRadius: 24,
     borderWidth: 1,
-    padding: spacing.xs,
-    alignItems: 'center',
+    borderColor: colors.border,
+  },
+  description: { ...typography.body, color: colors.textPrimary, lineHeight: 22 },
+  errorText: { ...typography.body, color: colors.error, marginBottom: spacing.md },
+  retryBtn: {
+    backgroundColor: colors.primary,
+    minHeight: spacing.minTouchTarget,
+    paddingHorizontal: spacing.lg,
     justifyContent: 'center',
-    marginRight: spacing.md,
+    borderRadius: 8,
   },
-  badgeImage: {
-    width: '100%',
-    height: '100%',
-  },
-  titleColumn: {
-    flex: 1,
-  },
-  title: {
-    ...typography.heading,
-  },
-  subtitle: {
-    ...typography.body,
-    marginTop: spacing.xs,
-  },
-  favToggleButton: {
-    marginBottom: spacing.lg,
-  },
-  infoCard: {
-    marginBottom: spacing.lg,
-  },
-  sectionHeading: {
-    ...typography.subheading,
-    marginBottom: spacing.md,
-  },
-  infoRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-  },
-  infoCol: {
-    flex: 1,
-    alignItems: 'center',
-    paddingHorizontal: spacing.xs,
-  },
-  infoLabel: {
-    ...typography.caption,
-    marginTop: spacing.xs,
-    marginBottom: 2,
-  },
-  infoValue: {
-    ...typography.captionBold,
-    textAlign: 'center',
-  },
-  websiteRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginTop: spacing.md,
-    paddingTop: spacing.md,
-    borderTopWidth: 1,
-  },
-  websiteText: {
-    ...typography.captionBold,
-    marginLeft: spacing.xs,
-  },
-  descriptionCard: {
-    marginBottom: spacing.lg,
-  },
-  descriptionText: {
-    ...typography.body,
-    lineHeight: 22,
-  },
+  retryText: { ...typography.subheading, color: '#FFF' },
 });
-
-export default DetailsScreen;

@@ -8,13 +8,13 @@ import {
   Pressable,
 } from 'react-native';
 import Feather from 'react-native-vector-icons/Feather';
-import { SportsItem } from '../../../shared/types';
+import { SportsTeam } from '../../../shared/services/storage';
 import { useAppTheme } from '../../../shared/hooks/useAppTheme';
 import { spacing } from '../../../theme/spacing';
 import { typography } from '../../../theme/typography';
 
 interface TeamCardProps {
-  item: SportsItem;
+  item: SportsTeam;
   isFavourite: boolean;
   onPress: () => void;
   onToggleFavourite?: () => void;
@@ -44,7 +44,7 @@ export const TeamCard: React.FC<TeamCardProps> = ({
         },
       ]}
       accessibilityRole="button"
-      accessibilityLabel={`View details for ${item.name}`}
+      accessibilityLabel={`View details for ${item.strTeam}`}
     >
       <View style={styles.contentRow}>
         {/* Team Badge Image */}
@@ -54,9 +54,9 @@ export const TeamCard: React.FC<TeamCardProps> = ({
             { backgroundColor: theme.colors.inputBackground },
           ]}
         >
-          {item.badgeUrl ? (
+          {item.strBadge ? (
             <Image
-              source={{ uri: item.badgeUrl }}
+              source={{ uri: item.strBadge }}
               style={styles.badge}
               resizeMode="contain"
             />
@@ -72,14 +72,14 @@ export const TeamCard: React.FC<TeamCardProps> = ({
               style={[styles.name, { color: theme.colors.textPrimary }]}
               numberOfLines={1}
             >
-              {item.name}
+              {item.strTeam}
             </Text>
             {onToggleFavourite ? (
               <TouchableOpacity
                 onPress={onToggleFavourite}
                 hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
                 style={styles.favouriteButton}
-                testID={`favourite-btn-${item.id}`}
+                testID={`favourite-btn-${item.idTeam}`}
                 accessibilityLabel={
                   isFavourite ? 'Remove from favourites' : 'Add to favourites'
                 }
@@ -105,11 +105,11 @@ export const TeamCard: React.FC<TeamCardProps> = ({
               ]}
             >
               <Text style={[styles.pillText, { color: theme.colors.primary }]}>
-                {item.league}
+                {item.strLeague}
               </Text>
             </View>
             <Text style={[styles.countryText, { color: theme.colors.textSecondary }]}>
-              {item.country}
+              {item.strCountry}
             </Text>
           </View>
 
@@ -117,7 +117,7 @@ export const TeamCard: React.FC<TeamCardProps> = ({
             style={[styles.description, { color: theme.colors.textSecondary }]}
             numberOfLines={2}
           >
-            {item.description}
+            {item.strDescriptionEN || `${item.strTeam} competing in ${item.strLeague}.`}
           </Text>
         </View>
       </View>

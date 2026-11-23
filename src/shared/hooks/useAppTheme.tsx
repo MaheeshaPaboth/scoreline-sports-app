@@ -1,7 +1,7 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
 import { useColorScheme } from 'react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { lightTheme, darkTheme, Theme } from '../../theme';
-import { storage } from '../services/storage';
 
 interface ThemeContextType {
   theme: Theme;
@@ -9,6 +9,8 @@ interface ThemeContextType {
   toggleTheme: () => void;
   setThemeMode: (mode: 'light' | 'dark') => void;
 }
+
+const THEME_KEY = '@scoreline_theme_mode';
 
 const ThemeContext = createContext<ThemeContextType>({
   theme: lightTheme,
@@ -23,8 +25,8 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
   useEffect(() => {
     // Rehydrate persisted theme choice
-    storage.getThemeMode().then(savedMode => {
-      if (savedMode) {
+    AsyncStorage.getItem(THEME_KEY).then((savedMode: string | null) => {
+      if (savedMode === 'dark' || savedMode === 'light') {
         setIsDark(savedMode === 'dark');
       }
     });
@@ -33,14 +35,14 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const toggleTheme = () => {
     setIsDark(prev => {
       const next = !prev;
-      storage.saveThemeMode(next ? 'dark' : 'light');
+      AsyncStorage.setItem(THEME_KEY, next ? 'dark' : 'light');
       return next;
     });
   };
 
   const setThemeMode = (mode: 'light' | 'dark') => {
     setIsDark(mode === 'dark');
-    storage.saveThemeMode(mode);
+    AsyncStorage.setItem(THEME_KEY, mode);
   };
 
   const currentTheme = isDark ? darkTheme : lightTheme;

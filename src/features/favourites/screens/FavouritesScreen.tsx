@@ -5,7 +5,7 @@ import { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { MainTabParamList, HomeStackParamList } from '../../../navigation/types';
 import { useAppDispatch, useAppSelector } from '../../../app/store';
-import { loadFavourites, toggleFavourite } from '../slice/favouritesSlice';
+import { hydrateFavourites, toggleFavourite } from '../slice/favouritesSlice';
 import { TeamCard } from '../../sports/components/TeamCard';
 import { EmptyView } from '../../../shared/components/EmptyView';
 import { OfflineBanner } from '../../../shared/components/OfflineBanner';
@@ -24,15 +24,15 @@ interface Props {
 export const FavouritesScreen: React.FC<Props> = ({ navigation }) => {
   const { theme } = useAppTheme();
   const dispatch = useAppDispatch();
-  const { items, loading, isHydrated } = useAppSelector(state => state.favourites);
-  const isOffline = useAppSelector(state => state.sports.isOffline);
+  const { items } = useAppSelector((state) => state.favourites);
+  const isOffline = useAppSelector((state) => state.sports.isOffline);
 
   useEffect(() => {
-    dispatch(loadFavourites());
+    dispatch(hydrateFavourites());
   }, [dispatch]);
 
   const handleRefresh = () => {
-    dispatch(loadFavourites());
+    dispatch(hydrateFavourites());
   };
 
   return (
@@ -41,7 +41,7 @@ export const FavouritesScreen: React.FC<Props> = ({ navigation }) => {
 
       <FlatList
         data={items}
-        keyExtractor={item => item.id}
+        keyExtractor={(item) => item.idTeam}
         contentContainerStyle={styles.listContainer}
         renderItem={({ item }) => (
           <TeamCard
@@ -49,33 +49,33 @@ export const FavouritesScreen: React.FC<Props> = ({ navigation }) => {
             isFavourite={true}
             onPress={() => {
               // Navigate to details passing itemId only
-              navigation.navigate('Details', { itemId: item.id });
+              navigation.navigate('Details', { itemId: item.idTeam });
             }}
             onToggleFavourite={() => dispatch(toggleFavourite(item))}
-            testID={`fav-team-card-${item.id}`}
+            testID={`fav-team-card-${item.idTeam}`}
           />
         )}
         refreshControl={
           <RefreshControl
-            refreshing={loading}
+            refreshing={false}
             onRefresh={handleRefresh}
             tintColor={theme.colors.primary}
             colors={[theme.colors.primary]}
           />
         }
         ListEmptyComponent={
-          isHydrated ? (
-            <EmptyView
-              title="No Favourites Yet"
-              message="Tap the heart icon on any team card to save it here. Saved favourites are accessible even when completely offline!"
-              iconName="heart"
-            />
-          ) : null
+          <EmptyView
+            title="No Favourites Yet"
+            message="Tap the heart icon on any team card to save it here. Saved favourites are accessible even when completely offline!"
+            iconName="heart"
+          />
         }
       />
     </View>
   );
 };
+
+export default FavouritesScreen;
 
 const styles = StyleSheet.create({
   container: {
@@ -86,6 +86,3 @@ const styles = StyleSheet.create({
     flexGrow: 1,
   },
 });
-
-export default FavouritesScreen;
-

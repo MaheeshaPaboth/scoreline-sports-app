@@ -15,14 +15,14 @@ export const useNetworkStatus = () => {
   const wasOffline = useRef<boolean | null>(null);
 
   useEffect(() => {
-    const unsubscribe = NetInfo.addEventListener(state => {
+    const unsubscribe = NetInfo.addEventListener((state) => {
       // Offline when isConnected is false OR isInternetReachable is false
       const isOffline = !(state.isConnected && state.isInternetReachable !== false);
       dispatch(setOfflineStatus(isOffline));
 
       // Auto-refresh when internet reconnects (Offline -> Online transition)
       if (wasOffline.current === true && !isOffline) {
-        dispatch(fetchSportsItems(true));
+        dispatch(fetchSportsItems());
       }
 
       wasOffline.current = isOffline;

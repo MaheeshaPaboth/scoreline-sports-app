@@ -1,74 +1,47 @@
-import { createSlice, createAsyncThunk, PayloadAction } from '@reduxjs/toolkit';
-import { SportsItem } from '../../../shared/types';
-import { storage } from '../../../shared/services/storage';
+import { createSlice, createAsyncThunk } from '@reduxjs/toolkit';
+import { SportsTeam, getFavourites, saveFavourites } from '../../../shared/services/storage';
+import { RootState } from '../../../app/store';
 
 export interface FavouritesState {
-  items: SportsItem[];
-  loading: boolean;
-  isHydrated: boolean;
+  items: SportsTeam[];
 }
 
 const initialState: FavouritesState = {
   items: [],
-  loading: false,
-  isHydrated: false,
 };
 
-/**
- * Hydrate favourites list from local persistent storage on startup
- */
-export const loadFavourites = createAsyncThunk(
-  'favourites/loadFavourites',
-  async () => {
-    const saved = await storage.getFavourites<SportsItem>();
-    return saved;
-  }
-);
+export const hydrateFavourites = createAsyncThunk('favourites/hydrate', async () => {
+  return await getFavourites();
+});
 
-/**
- * Add or remove favourite, immediately persisting to storage
- */
-export const toggleFavourite = createAsyncThunk(
-  'favourites/toggleFavourite',
-  async (item: SportsItem, { getState }) => {
-    const state = getState() as { favourites: FavouritesState };
-    const exists = state.favourites.items.some(f => f.id === item.id);
-    let updated: SportsItem[];
+export const toggleFavourite = createAsyncThunk<
+  SportsTeam[],
+  SportsTeam,
+  { state: RootState }
+>('favourites/toggle', async (team, { getState }) => {
+  const current = getState().favourites.items;
+  const exists = current.some((item: SportsTeam) => item.idTeam === team.idTeam);
 
-    if (exists) {
-      updated = state.favourites.items.filter(f => f.id !== item.id);
-    } else {
-      updated = [item, ...state.favourites.items];
-    }
+  const updated = exists
+    ? current.filter((item: SportsTeam) => item.idTeam !== team.idTeam)
+    : [...current, team];
 
-    // Persist to storage across app restarts
-    await storage.saveFavourites(updated);
-    return updated;
-  }
-);
+  await saveFavourites(updated);
+  return updated;
+});
 
 const favouritesSlice = createSlice({
   name: 'favourites',
   initialState,
   reducers: {},
-  extraReducers: builder => {
+  extraReducers: (builder) => {
     builder
-      .addCase(loadFavourites.pending, state => {
-        state.loading = true;
+      .addCase(hydrateFavourites.fulfilled, (state, action) => {
+        state.items = action.payload;
       })
-      .addCase(loadFavourites.fulfilled, (state, action) => {
-        state.loading = false;
-        state.isHydrated = true;
-        state.items = action.payload || [];
-      })
-      .addCase(loadFavourites.rejected, state => {
-        state.loading = false;
-        state.isHydrated = true;
+      .addCase(toggleFavourite.fulfilled, (state, action) => {
+        state.items = action.payload;
       });
-
-    builder.addCase(toggleFavourite.fulfilled, (state, action: PayloadAction<SportsItem[]>) => {
-      state.items = action.payload;
-    });
   },
 });
 

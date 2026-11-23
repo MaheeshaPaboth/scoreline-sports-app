@@ -1,17 +1,17 @@
 import React from 'react';
 import { render, fireEvent } from '@testing-library/react-native';
 import { TeamCard } from '../../src/features/sports/components/TeamCard';
-import { SportsItem } from '../../src/shared/types';
+import { SportsTeam } from '../../src/shared/services/storage';
 
 describe('TeamCard Component', () => {
-  const mockTeam: SportsItem = {
-    id: '133602',
-    name: 'Chelsea',
-    league: 'English Premier League',
-    sport: 'Soccer',
-    badgeUrl: 'https://example.com/badge.png',
-    description: 'Chelsea Football Club is an English professional football club.',
-    country: 'England',
+  const mockTeam: SportsTeam = {
+    idTeam: '133602',
+    strTeam: 'Chelsea',
+    strLeague: 'English Premier League',
+    strStadium: 'Stamford Bridge',
+    strCountry: 'England',
+    strBadge: 'https://example.com/badge.png',
+    strDescriptionEN: 'Chelsea Football Club is an English professional football club.',
   };
 
   it('renders team information properly', () => {

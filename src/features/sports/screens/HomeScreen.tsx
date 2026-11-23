@@ -11,11 +11,8 @@ import Feather from 'react-native-vector-icons/Feather';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { HomeStackParamList } from '../../../navigation/types';
 import { useAppDispatch, useAppSelector } from '../../../app/store';
-import {
-  fetchSportsItems,
-  hydrateSportsCache,
-} from '../slice/sportsSlice';
-import { toggleFavourite, loadFavourites } from '../../favourites/slice/favouritesSlice';
+import { fetchSportsItems } from '../slice/sportsSlice';
+import { toggleFavourite } from '../../favourites/slice/favouritesSlice';
 import { logoutUser } from '../../auth/slice/authSlice';
 import { TeamCard } from '../components/TeamCard';
 import { OfflineBanner } from '../../../shared/components/OfflineBanner';
@@ -38,25 +35,20 @@ interface Props {
 export const HomeScreen: React.FC<Props> = ({ navigation }) => {
   const { theme, isDark, toggleTheme } = useAppTheme();
   const dispatch = useAppDispatch();
-  const user = useAppSelector(state => state.auth.user);
-  const { items, loading, refreshing, error, isOffline, isHydrated } =
-    useAppSelector(state => state.sports);
-  const favouriteItems = useAppSelector(state => state.favourites.items);
+  const user = useAppSelector((state) => state.auth.user);
+  const { items, loading, error, isOffline } = useAppSelector((state) => state.sports);
+  const favouriteItems = useAppSelector((state) => state.favourites.items);
 
-  // Initialize: load local cache immediately for offline-first support, then fetch fresh data
   useEffect(() => {
-    dispatch(hydrateSportsCache()).then(() => {
-      dispatch(fetchSportsItems());
-    });
-    dispatch(loadFavourites());
+    dispatch(fetchSportsItems());
   }, [dispatch]);
 
   const handleRefresh = () => {
-    dispatch(fetchSportsItems(true));
+    dispatch(fetchSportsItems());
   };
 
   const isFavourite = (itemId: string) => {
-    return favouriteItems.some(f => f.id === itemId);
+    return favouriteItems.some((f) => f.idTeam === itemId);
   };
 
   return (
@@ -119,7 +111,7 @@ export const HomeScreen: React.FC<Props> = ({ navigation }) => {
       </View>
 
       {/* Main Content Area */}
-      {loading && !refreshing && items.length === 0 ? (
+      {loading && items.length === 0 ? (
         <LoadingView message="Loading sports leagues & teams..." />
       ) : error && items.length === 0 ? (
         <ErrorView
@@ -129,42 +121,42 @@ export const HomeScreen: React.FC<Props> = ({ navigation }) => {
       ) : (
         <FlatList
           data={items}
-          keyExtractor={item => item.id}
+          keyExtractor={(item) => item.idTeam}
           contentContainerStyle={styles.listContainer}
           renderItem={({ item }) => (
             <TeamCard
               item={item}
-              isFavourite={isFavourite(item.id)}
+              isFavourite={isFavourite(item.idTeam)}
               onPress={() => {
                 // Passes itemId ONLY, never the full object per strict assignment requirement!
-                navigation.navigate('Details', { itemId: item.id });
+                navigation.navigate('Details', { itemId: item.idTeam });
               }}
               onToggleFavourite={() => dispatch(toggleFavourite(item))}
-              testID={`team-card-${item.id}`}
+              testID={`team-card-${item.idTeam}`}
             />
           )}
           refreshControl={
             <RefreshControl
-              refreshing={refreshing}
+              refreshing={loading}
               onRefresh={handleRefresh}
               tintColor={theme.colors.primary}
               colors={[theme.colors.primary]}
             />
           }
           ListEmptyComponent={
-            isHydrated ? (
-              <EmptyView
-                title="No sports teams found"
-                message="Pull down to refresh or check your internet connection."
-                iconName="activity"
-              />
-            ) : null
+            <EmptyView
+              title="No sports teams found"
+              message="Pull down to refresh or check your internet connection."
+              iconName="activity"
+            />
           }
         />
       )}
     </View>
   );
 };
+
+export default HomeScreen;
 
 const styles = StyleSheet.create({
   container: {
@@ -209,6 +201,3 @@ const styles = StyleSheet.create({
     flexGrow: 1,
   },
 });
-
-export default HomeScreen;
-

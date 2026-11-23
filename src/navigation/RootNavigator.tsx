@@ -8,6 +8,8 @@ import Feather from 'react-native-vector-icons/Feather';
 import { AuthStackParamList, HomeStackParamList, MainTabParamList } from './types';
 import { useAppDispatch, useAppSelector } from '../app/store';
 import { restoreSession, logoutUser } from '../features/auth/slice/authSlice';
+import { hydrateCachedTeams } from '../features/sports/slice/sportsSlice';
+import { hydrateFavourites } from '../features/favourites/slice/favouritesSlice';
 import { useNetworkStatus } from '../shared/hooks/useNetworkStatus';
 import { colors, spacing } from '../theme';
 
@@ -119,6 +121,8 @@ export const RootNavigator = () => {
 
   useEffect(() => {
     dispatch(restoreSession());
+    dispatch(hydrateCachedTeams());
+    dispatch(hydrateFavourites());
   }, [dispatch]);
 
   if (isRestoring) {
