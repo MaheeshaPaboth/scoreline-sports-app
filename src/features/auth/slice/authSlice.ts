@@ -1,168 +1,118 @@
-import { createSlice, createAsyncThunk, PayloadAction } from '@reduxjs/toolkit';
-import { authApi, LoginCredentials, RegisterPayload } from '../api/authApi';
-import { UserProfile } from '../../../shared/types';
+import { createSlice, createAsyncThunk } from '@reduxjs/toolkit';
 import {
+  AuthUser,
   saveAuthSession,
   getAuthSession,
   clearAuthSession,
 } from '../../../shared/services/keychain';
 
 export interface AuthState {
-  user: UserProfile | null;
-  token: string | null;
-  isAuthenticated: boolean;
+  user: AuthUser | null;
+  isRestoring: boolean;
   loading: boolean;
   error: string | null;
-  isRestoringSession: boolean;
-  registerSuccess: boolean;
 }
 
 const initialState: AuthState = {
   user: null,
-  token: null,
-  isAuthenticated: false,
+  isRestoring: true,
   loading: false,
   error: null,
-  isRestoringSession: true,
-  registerSuccess: false,
 };
 
+export const restoreSession = createAsyncThunk('auth/restore', async () => {
+  return await getAuthSession();
+});
+
 export const loginUser = createAsyncThunk(
-  'auth/loginUser',
-  async (credentials: LoginCredentials, { rejectWithValue }) => {
+  'auth/login',
+  async (credentials: { username: string; password: string }, { rejectWithValue }) => {
     try {
-      const response = await authApi.login(credentials);
-      const token = response.accessToken || response.token || '';
-      const user: UserProfile = {
-        id: response.id,
-        username: response.username,
-        email: response.email,
-        firstName: response.firstName,
-        lastName: response.lastName,
-        image: response.image,
+      const response = await fetch('https://dummyjson.com/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(credentials),
+      });
+      const data = await response.json();
+      if (!response.ok) {
+        return rejectWithValue(data.message || 'Invalid credentials');
+      }
+
+      const userSession: AuthUser = {
+        id: data.id,
+        username: data.username,
+        firstName: data.firstName,
+        lastName: data.lastName,
+        token: data.accessToken ?? data.token,
       };
-
-      // Store in Keychain (Hardware-backed secure storage, NEVER AsyncStorage/MMKV)
-      await saveAuthSession({ token, user });
-
-      return { user, token };
-    } catch (error: any) {
-      return rejectWithValue(error.message || 'Login failed');
+      await saveAuthSession(userSession);
+      return userSession;
+    } catch {
+      return rejectWithValue('Network error. Please try again.');
     }
   }
 );
 
 export const registerUser = createAsyncThunk(
-  'auth/registerUser',
-  async (payload: RegisterPayload, { rejectWithValue }) => {
+  'auth/register',
+  async (
+    payload: { firstName: string; lastName: string; username: string; password: string },
+    { rejectWithValue }
+  ) => {
     try {
-      const response = await authApi.register(payload);
-      return response;
-    } catch (error: any) {
-      return rejectWithValue(error.message || 'Registration failed');
-    }
-  }
-);
-
-export const restoreSession = createAsyncThunk(
-  'auth/restoreSession',
-  async (_, { rejectWithValue }) => {
-    try {
-      const session = await getAuthSession();
-      if (session && session.token) {
-        return session;
+      const response = await fetch('https://dummyjson.com/users/add', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      if (!response.ok) {
+        return rejectWithValue('Registration failed');
       }
-      return null;
-    } catch (error: any) {
-      return rejectWithValue(error.message);
+      return await response.json();
+    } catch {
+      return rejectWithValue('Network error during registration.');
     }
   }
 );
 
-export const logoutUser = createAsyncThunk('auth/logoutUser', async () => {
+export const logoutUser = createAsyncThunk('auth/logout', async () => {
   await clearAuthSession();
-  return null;
 });
 
 const authSlice = createSlice({
   name: 'auth',
   initialState,
   reducers: {
-    clearAuthError: state => {
+    clearAuthError: (state) => {
       state.error = null;
     },
-    resetRegisterSuccess: state => {
-      state.registerSuccess = false;
-    },
   },
-  extraReducers: builder => {
-    // Login
+  extraReducers: (builder) => {
     builder
-      .addCase(loginUser.pending, state => {
+      .addCase(restoreSession.fulfilled, (state, action) => {
+        state.user = action.payload;
+        state.isRestoring = false;
+      })
+      .addCase(restoreSession.rejected, (state) => {
+        state.isRestoring = false;
+      })
+      .addCase(loginUser.pending, (state) => {
         state.loading = true;
         state.error = null;
       })
       .addCase(loginUser.fulfilled, (state, action) => {
         state.loading = false;
-        state.isAuthenticated = true;
-        state.user = action.payload.user;
-        state.token = action.payload.token;
-        state.error = null;
+        state.user = action.payload;
       })
       .addCase(loginUser.rejected, (state, action) => {
         state.loading = false;
-        state.error = (action.payload as string) || 'Authentication failed';
+        state.error = action.payload as string;
+      })
+      .addCase(logoutUser.fulfilled, (state) => {
+        state.user = null;
       });
-
-    // Register
-    builder
-      .addCase(registerUser.pending, state => {
-        state.loading = true;
-        state.error = null;
-        state.registerSuccess = false;
-      })
-      .addCase(registerUser.fulfilled, state => {
-        state.loading = false;
-        state.registerSuccess = true;
-        state.error = null;
-      })
-      .addCase(registerUser.rejected, (state, action) => {
-        state.loading = false;
-        state.error = (action.payload as string) || 'Registration failed';
-        state.registerSuccess = false;
-      });
-
-    // Session Restore
-    builder
-      .addCase(restoreSession.pending, state => {
-        state.isRestoringSession = true;
-      })
-      .addCase(restoreSession.fulfilled, (state, action) => {
-        state.isRestoringSession = false;
-        if (action.payload) {
-          state.isAuthenticated = true;
-          state.user = action.payload.user;
-          state.token = action.payload.token;
-        } else {
-          state.isAuthenticated = false;
-          state.user = null;
-          state.token = null;
-        }
-      })
-      .addCase(restoreSession.rejected, state => {
-        state.isRestoringSession = false;
-        state.isAuthenticated = false;
-      });
-
-    // Logout
-    builder.addCase(logoutUser.fulfilled, state => {
-      state.isAuthenticated = false;
-      state.user = null;
-      state.token = null;
-      state.error = null;
-    });
   },
 });
 
-export const { clearAuthError, resetRegisterSuccess } = authSlice.actions;
+export const { clearAuthError } = authSlice.actions;
 export default authSlice.reducer;

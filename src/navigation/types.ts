@@ -7,11 +7,11 @@ export type AuthStackParamList = {
 
 export type HomeStackParamList = {
   HomeFeed: undefined;
-  Details: { itemId: string }; // Passes ID only, never the full object per assignment requirement
+  Details: { itemId: string }; // Passes ID only, never full object per requirement
 };
 
 export type MainTabParamList = {
-  HomeTab: NavigatorScreenParams<HomeStackParamList>;
+  HomeTab: undefined | NavigatorScreenParams<HomeStackParamList>;
   FavouritesTab: undefined;
 };
 

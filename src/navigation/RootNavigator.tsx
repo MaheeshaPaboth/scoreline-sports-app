@@ -1,50 +1,146 @@
 import React, { useEffect } from 'react';
-import { View, ActivityIndicator, StyleSheet } from 'react-native';
+import { ActivityIndicator, Pressable, Text, View } from 'react-native';
 import { NavigationContainer } from '@react-navigation/native';
+import { createNativeStackNavigator } from '@react-navigation/native-stack';
+import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
+import Feather from 'react-native-vector-icons/Feather';
+
+import { AuthStackParamList, HomeStackParamList, MainTabParamList } from './types';
 import { useAppDispatch, useAppSelector } from '../app/store';
-import { restoreSession } from '../features/auth/slice/authSlice';
-import { AuthNavigator } from './AuthNavigator';
-import { MainNavigator } from './MainNavigator';
-import { useAppTheme } from '../shared/hooks/useAppTheme';
+import { restoreSession, logoutUser } from '../features/auth/slice/authSlice';
 import { useNetworkStatus } from '../shared/hooks/useNetworkStatus';
+import { colors, spacing } from '../theme';
 
-export const RootNavigator: React.FC = () => {
-  const { theme } = useAppTheme();
+import LoginScreen from '../features/auth/screens/LoginScreen';
+import RegisterScreen from '../features/auth/screens/RegisterScreen';
+import HomeScreen from '../features/sports/screens/HomeScreen';
+import DetailsScreen from '../features/sports/screens/DetailsScreen';
+import FavouritesScreen from '../features/favourites/screens/FavouritesScreen';
+
+const AuthStack = createNativeStackNavigator<AuthStackParamList>();
+const HomeStack = createNativeStackNavigator<HomeStackParamList>();
+const Tab = createBottomTabNavigator<MainTabParamList>();
+
+const renderHomeTabIcon = ({ color, size }: { color: string; size: number }) => (
+  <Feather name="home" size={size} color={color} />
+);
+
+const renderFavTabIcon = ({ color, size }: { color: string; size: number }) => (
+  <Feather name="heart" size={size} color={color} />
+);
+
+const HeaderLogoutButton: React.FC = () => {
   const dispatch = useAppDispatch();
-  const { isAuthenticated, isRestoringSession } = useAppSelector(state => state.auth);
+  return (
+    <Pressable
+      onPress={() => dispatch(logoutUser())}
+      hitSlop={8}
+      style={{
+        minWidth: spacing.minTouchTarget,
+        minHeight: spacing.minTouchTarget,
+        justifyContent: 'center',
+        alignItems: 'center',
+      }}
+    >
+      <Feather name="log-out" size={20} color={colors.textPrimary} />
+    </Pressable>
+  );
+};
 
-  // Initialize network listeners for offline banner and auto-refresh on reconnect
+const HomeStackNavigator = () => {
+  const user = useAppSelector((state) => state.auth.user);
+
+  return (
+    <HomeStack.Navigator>
+      <HomeStack.Screen
+        name="HomeFeed"
+        component={HomeScreen}
+        options={{
+          title: `Hi, ${user?.firstName ?? 'Fan'}`,
+          headerRight: HeaderLogoutButton,
+        }}
+      />
+      <HomeStack.Screen
+        name="Details"
+        component={DetailsScreen}
+        options={{ title: 'Details' }}
+      />
+    </HomeStack.Navigator>
+  );
+};
+
+const MainNavigator = () => {
   useNetworkStatus();
+  const isOffline = useAppSelector((state) => state.sports.isOffline);
 
-  // Restore session from Keychain on app boot
+  return (
+    <View style={{ flex: 1 }}>
+      {isOffline && (
+        <View style={{ backgroundColor: colors.offlineBanner, padding: spacing.sm }}>
+          <Text style={{ color: '#FFF', textAlign: 'center', fontWeight: '600' }}>
+            You are offline. Showing saved data.
+          </Text>
+        </View>
+      )}
+      <Tab.Navigator
+        screenOptions={{
+          tabBarStyle: {
+            minHeight: spacing.minTouchTarget + 8,
+            paddingBottom: spacing.xs,
+          },
+        }}
+      >
+        <Tab.Screen
+          name="HomeTab"
+          component={HomeStackNavigator}
+          options={{
+            title: 'Home',
+            headerShown: false,
+            tabBarIcon: renderHomeTabIcon,
+          }}
+        />
+        <Tab.Screen
+          name="FavouritesTab"
+          component={FavouritesScreen}
+          options={{
+            title: 'Favourites',
+            headerShown: true,
+            tabBarIcon: renderFavTabIcon,
+          }}
+        />
+      </Tab.Navigator>
+    </View>
+  );
+};
+
+export const RootNavigator = () => {
+  const dispatch = useAppDispatch();
+  const { user, isRestoring } = useAppSelector((state) => state.auth);
+
   useEffect(() => {
     dispatch(restoreSession());
   }, [dispatch]);
 
-  if (isRestoringSession) {
+  if (isRestoring) {
     return (
-      <View
-        style={[
-          styles.splashContainer,
-          { backgroundColor: theme.colors.background },
-        ]}
-      >
-        <ActivityIndicator size="large" color={theme.colors.primary} />
+      <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center' }}>
+        <ActivityIndicator size="large" color={colors.primary} />
       </View>
     );
   }
 
   return (
     <NavigationContainer>
-      {isAuthenticated ? <MainNavigator /> : <AuthNavigator />}
+      {user ? (
+        <MainNavigator />
+      ) : (
+        <AuthStack.Navigator screenOptions={{ headerShown: false }}>
+          <AuthStack.Screen name="Login" component={LoginScreen} />
+          <AuthStack.Screen name="Register" component={RegisterScreen} />
+        </AuthStack.Navigator>
+      )}
     </NavigationContainer>
   );
 };
 
-const styles = StyleSheet.create({
-  splashContainer: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-});
+export default RootNavigator;

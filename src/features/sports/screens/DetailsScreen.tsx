@@ -31,7 +31,7 @@ interface Props {
   navigation: DetailsNavigationProp;
 }
 
-export const DetailsScreen: React.FC<Props> = ({ route, navigation }) => {
+export const DetailsScreen: React.FC<Props> = ({ route, navigation: _navigation }) => {
   const { itemId } = route.params; // ID ONLY passed from Home
   const { theme } = useAppTheme();
   const dispatch = useAppDispatch();
@@ -288,3 +288,5 @@ const styles = StyleSheet.create({
     lineHeight: 22,
   },
 });
+
+export default DetailsScreen;

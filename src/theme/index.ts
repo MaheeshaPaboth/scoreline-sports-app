@@ -2,6 +2,8 @@ import { lightColors, darkColors, ThemeColors } from './colors';
 import { spacing, Spacing } from './spacing';
 import { typography, Typography } from './typography';
 
+export const colors = lightColors;
+
 export interface Theme {
   isDark: boolean;
   colors: ThemeColors;
