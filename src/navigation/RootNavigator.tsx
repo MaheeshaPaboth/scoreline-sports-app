@@ -10,7 +10,9 @@ import { useAppDispatch, useAppSelector } from '../app/store';
 import { restoreSession, logoutUser } from '../features/auth/slice/authSlice';
 import { hydrateCachedTeams } from '../features/sports/slice/sportsSlice';
 import { hydrateFavourites } from '../features/favourites/slice/favouritesSlice';
+import { hydrateTheme } from '../features/theme/themeSlice';
 import { useNetworkStatus } from '../shared/hooks/useNetworkStatus';
+import { ThemeToggleButton } from '../shared/components/ThemeToggleButton';
 import { colors, spacing } from '../theme';
 
 import LoginScreen from '../features/auth/screens/LoginScreen';
@@ -31,21 +33,24 @@ const renderFavTabIcon = ({ color, size }: { color: string; size: number }) => (
   <Feather name="heart" size={size} color={color} />
 );
 
-const HeaderLogoutButton: React.FC = () => {
+const HeaderRightActions: React.FC = () => {
   const dispatch = useAppDispatch();
   return (
-    <Pressable
-      onPress={() => dispatch(logoutUser())}
-      hitSlop={8}
-      style={{
-        minWidth: spacing.minTouchTarget,
-        minHeight: spacing.minTouchTarget,
-        justifyContent: 'center',
-        alignItems: 'center',
-      }}
-    >
-      <Feather name="log-out" size={20} color={colors.textPrimary} />
-    </Pressable>
+    <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+      <ThemeToggleButton />
+      <Pressable
+        onPress={() => dispatch(logoutUser())}
+        hitSlop={8}
+        style={{
+          minWidth: spacing.minTouchTarget,
+          minHeight: spacing.minTouchTarget,
+          justifyContent: 'center',
+          alignItems: 'center',
+        }}
+      >
+        <Feather name="log-out" size={20} color={colors.textPrimary} />
+      </Pressable>
+    </View>
   );
 };
 
@@ -59,7 +64,7 @@ const HomeStackNavigator = () => {
         component={HomeScreen}
         options={{
           title: `Hi, ${user?.firstName ?? 'Fan'}`,
-          headerRight: HeaderLogoutButton,
+          headerRight: HeaderRightActions,
         }}
       />
       <HomeStack.Screen
@@ -123,6 +128,7 @@ export const RootNavigator = () => {
     dispatch(restoreSession());
     dispatch(hydrateCachedTeams());
     dispatch(hydrateFavourites());
+    dispatch(hydrateTheme());
   }, [dispatch]);
 
   if (isRestoring) {

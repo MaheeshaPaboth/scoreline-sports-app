@@ -1,47 +1,52 @@
-export const lightColors = {
+export interface ThemeColors {
+  primary: string;
+  background: string;
+  surface: string;
+  textPrimary: string;
+  textSecondary: string;
+  error: string;
+  offlineBanner: string;
+  border: string;
+  card?: string;
+  textMuted?: string;
+  inputBackground?: string;
+  errorBackground?: string;
+  favouriteActive?: string;
+  favouriteInactive?: string;
+}
+
+export const lightColors: ThemeColors = {
   primary: '#1E88E5',
-  primaryDark: '#1565C0',
-  secondary: '#FFB300',
   background: '#F8FAFC',
   surface: '#FFFFFF',
-  card: '#FFFFFF',
   textPrimary: '#0F172A',
   textSecondary: '#64748B',
-  textMuted: '#94A3B8',
-  border: '#E2E8F0',
   error: '#DC2626',
+  offlineBanner: '#F59E0B',
+  border: '#E2E8F0',
+  card: '#FFFFFF',
+  textMuted: '#94A3B8',
+  inputBackground: '#F1F5F9',
   errorBackground: '#FEE2E2',
-  success: '#16A34A',
-  successBackground: '#DCFCE7',
-  offlineBanner: '#D97706',
-  offlineBannerText: '#FFFFFF',
   favouriteActive: '#EF4444',
   favouriteInactive: '#94A3B8',
-  inputBackground: '#F1F5F9',
-  buttonText: '#FFFFFF',
 };
 
-export const darkColors = {
-  primary: '#3B82F6',
-  primaryDark: '#1D4ED8',
-  secondary: '#FBBF24',
-  background: '#0B0F19',
-  surface: '#151C2C',
-  card: '#1E293B',
+export const darkColors: ThemeColors = {
+  primary: '#60A5FA',
+  background: '#0F172A',
+  surface: '#1E293B',
   textPrimary: '#F8FAFC',
   textSecondary: '#94A3B8',
-  textMuted: '#64748B',
+  error: '#F87171',
+  offlineBanner: '#D97706',
   border: '#334155',
-  error: '#EF4444',
+  card: '#1E293B',
+  textMuted: '#64748B',
+  inputBackground: '#1E293B',
   errorBackground: '#450A0A',
-  success: '#22C55E',
-  successBackground: '#052E16',
-  offlineBanner: '#B45309',
-  offlineBannerText: '#FFFFFF',
   favouriteActive: '#F87171',
   favouriteInactive: '#64748B',
-  inputBackground: '#1E293B',
-  buttonText: '#FFFFFF',
 };
 
-export type ThemeColors = typeof lightColors;
+export const colors = lightColors;
