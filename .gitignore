@@ -7,3 +7,13 @@ dist/
 coverage/
 .env
 .env.local
+
+
+android/.gradle/
+android/local.properties
+**/build/
+ios/Pods/
+ios/.xcode.env.local
+*.xcuserstate
+xcuserdata/
+vendor/bundle/
