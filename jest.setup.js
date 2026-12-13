@@ -29,3 +29,4 @@ jest.mock('@react-native-community/netinfo', () => ({
 
 // Mock Feather icons
 jest.mock('react-native-vector-icons/Feather', () => 'FeatherIcon');
+

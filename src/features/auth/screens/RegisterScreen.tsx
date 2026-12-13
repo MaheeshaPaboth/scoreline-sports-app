@@ -7,9 +7,10 @@ import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import Feather from 'react-native-vector-icons/Feather';
 
 import { AuthStackParamList } from '../../../navigation/types';
-import { useAppDispatch, useAppSelector } from '../../../app/store';
+import { useAppDispatch } from '../../../app/store';
 import { registerUser } from '../slice/authSlice';
-import { colors, spacing, typography } from '../../../theme';
+import { useAppTheme } from '../../../shared/hooks/useAppTheme';
+import { ThemeColors, spacing, typography } from '../../../theme';
 
 const registerSchema = z.object({
   firstName: z.string().min(2, 'First name must be at least 2 characters'),
@@ -22,27 +23,30 @@ type RegisterFormValues = z.infer<typeof registerSchema>;
 type Props = NativeStackScreenProps<AuthStackParamList, 'Register'>;
 
 export default function RegisterScreen({ navigation }: Props) {
+  const { theme: { colors } } = useAppTheme();
+  const styles = React.useMemo(() => makeStyles(colors), [colors]);
   const dispatch = useAppDispatch();
-  const { loading, error } = useAppSelector((state) => state.auth);
+  const [error, setError] = React.useState<string | null>(null);
 
   const {
     control,
     handleSubmit,
-    formState: { errors },
+    formState: { errors, isSubmitting: loading },
   } = useForm<RegisterFormValues>({
     resolver: zodResolver(registerSchema),
     defaultValues: { firstName: '', lastName: '', username: '', password: '' },
   });
 
   const onSubmit = (data: RegisterFormValues) => {
-    dispatch(registerUser(data))
+    setError(null);
+    return dispatch(registerUser(data))
       .unwrap()
       .then(() => {
         Alert.alert('Registration Simulated', 'User created via DummyJSON! Please log in.', [
           { text: 'OK', onPress: () => navigation.navigate('Login') },
         ]);
       })
-      .catch(() => {});
+      .catch(reason => setError(typeof reason === 'string' ? reason : 'Registration failed. Please try again.'));
   };
 
   return (
@@ -146,7 +150,7 @@ export default function RegisterScreen({ navigation }: Props) {
 
 export { RegisterScreen };
 
-const styles = StyleSheet.create({
+const makeStyles = (colors: ThemeColors) => StyleSheet.create({
   container: { flex: 1, padding: spacing.lg, justifyContent: 'center', backgroundColor: colors.background },
   title: { ...typography.heading, color: colors.textPrimary, marginBottom: spacing.lg, textAlign: 'center' },
   inputRow: {

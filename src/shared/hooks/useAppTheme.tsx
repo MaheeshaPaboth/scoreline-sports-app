@@ -25,9 +25,12 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
   useEffect(() => {
     // Rehydrate persisted theme choice
-    AsyncStorage.getItem(THEME_KEY).then((savedMode: string | null) => {
+    AsyncStorage.multiGet([THEME_KEY, '@scoreline_dark_mode']).then((entries) => {
+      const savedMode = entries[0][1];
       if (savedMode === 'dark' || savedMode === 'light') {
         setIsDark(savedMode === 'dark');
+      } else if (entries[1][1] !== null) {
+        setIsDark(entries[1][1] === 'true');
       }
     });
   }, []);

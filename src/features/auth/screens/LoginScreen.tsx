@@ -9,7 +9,8 @@ import Feather from 'react-native-vector-icons/Feather';
 import { AuthStackParamList } from '../../../navigation/types';
 import { useAppDispatch, useAppSelector } from '../../../app/store';
 import { loginUser } from '../slice/authSlice';
-import { colors, spacing, typography } from '../../../theme';
+import { useAppTheme } from '../../../shared/hooks/useAppTheme';
+import { ThemeColors, spacing, typography } from '../../../theme';
 
 const loginSchema = z.object({
   username: z.string().min(3, 'Username must be at least 3 characters'),
@@ -20,6 +21,8 @@ type LoginFormValues = z.infer<typeof loginSchema>;
 type Props = NativeStackScreenProps<AuthStackParamList, 'Login'>;
 
 export default function LoginScreen({ navigation }: Props) {
+  const { theme: { colors } } = useAppTheme();
+  const styles = React.useMemo(() => makeStyles(colors), [colors]);
   const dispatch = useAppDispatch();
   const { loading, error } = useAppSelector((state) => state.auth);
 
@@ -110,7 +113,7 @@ export default function LoginScreen({ navigation }: Props) {
 
 export { LoginScreen };
 
-const styles = StyleSheet.create({
+const makeStyles = (colors: ThemeColors) => StyleSheet.create({
   container: { flex: 1, padding: spacing.lg, justifyContent: 'center', backgroundColor: colors.background },
   title: { ...typography.heading, color: colors.textPrimary, marginBottom: spacing.lg, textAlign: 'center' },
   inputRow: {
@@ -126,7 +129,7 @@ const styles = StyleSheet.create({
   },
   input: { flex: 1, marginLeft: spacing.sm, ...typography.body, color: colors.textPrimary },
   errorText: { ...typography.caption, color: colors.error, marginTop: spacing.xs },
-  quickFill: { marginTop: spacing.sm, paddingVertical: spacing.xs, alignItems: 'center' },
+  quickFill: { minHeight: spacing.minTouchTarget, justifyContent: 'center', marginTop: spacing.sm, paddingVertical: spacing.xs, alignItems: 'center' },
   quickFillText: { ...typography.captionBold, color: colors.primary, textDecorationLine: 'underline' },
   button: {
     backgroundColor: colors.primary,

@@ -1,21 +1,15 @@
 import React, { useEffect } from 'react';
 import { View, FlatList, StyleSheet, RefreshControl } from 'react-native';
-import { CompositeNavigationProp } from '@react-navigation/native';
 import { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
-import { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { MainTabParamList, HomeStackParamList } from '../../../navigation/types';
+import { MainTabParamList } from '../../../navigation/types';
 import { useAppDispatch, useAppSelector } from '../../../app/store';
 import { hydrateFavourites, toggleFavourite } from '../slice/favouritesSlice';
 import { TeamCard } from '../../sports/components/TeamCard';
 import { EmptyView } from '../../../shared/components/EmptyView';
-import { OfflineBanner } from '../../../shared/components/OfflineBanner';
 import { useAppTheme } from '../../../shared/hooks/useAppTheme';
 import { spacing } from '../../../theme/spacing';
 
-type FavouritesScreenNavigationProp = CompositeNavigationProp<
-  BottomTabNavigationProp<MainTabParamList, 'FavouritesTab'>,
-  NativeStackNavigationProp<HomeStackParamList>
->;
+type FavouritesScreenNavigationProp = BottomTabNavigationProp<MainTabParamList, 'FavouritesTab'>;
 
 interface Props {
   navigation: FavouritesScreenNavigationProp;
@@ -25,7 +19,6 @@ export const FavouritesScreen: React.FC<Props> = ({ navigation }) => {
   const { theme } = useAppTheme();
   const dispatch = useAppDispatch();
   const { items } = useAppSelector((state) => state.favourites);
-  const isOffline = useAppSelector((state) => state.sports.isOffline);
 
   useEffect(() => {
     dispatch(hydrateFavourites());
@@ -37,7 +30,6 @@ export const FavouritesScreen: React.FC<Props> = ({ navigation }) => {
 
   return (
     <View style={[styles.container, { backgroundColor: theme.colors.background }]}>
-      <OfflineBanner visible={isOffline} />
 
       <FlatList
         data={items}
@@ -49,7 +41,7 @@ export const FavouritesScreen: React.FC<Props> = ({ navigation }) => {
             isFavourite={true}
             onPress={() => {
               // Navigate to details passing itemId only
-              navigation.navigate('Details', { itemId: item.idTeam });
+              navigation.navigate('HomeTab', { screen: 'Details', params: { itemId: item.idTeam }, initial: false });
             }}
             onToggleFavourite={() => dispatch(toggleFavourite(item))}
             testID={`fav-team-card-${item.idTeam}`}

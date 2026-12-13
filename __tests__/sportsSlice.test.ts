@@ -29,3 +29,4 @@ describe('sportsSlice Offline-First Behavior', () => {
     expect(nextState.items[0].strTeam).toBe('Arsenal');
   });
 });
+

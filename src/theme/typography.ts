@@ -12,3 +12,4 @@ export const typography: Record<string, TextStyle> = {
 };
 
 export type Typography = typeof typography;
+

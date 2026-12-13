@@ -12,6 +12,14 @@ import { spacing } from '../theme/spacing';
 const HomeStack = createNativeStackNavigator<HomeStackParamList>();
 const Tab = createBottomTabNavigator<MainTabParamList>();
 
+const renderHomeIcon = ({ color, size }: { color: string; size: number }) => (
+  <Feather name="activity" size={size} color={color} />
+);
+
+const renderFavouritesIcon = ({ color, size }: { color: string; size: number }) => (
+  <Feather name="heart" size={size} color={color} />
+);
+
 export const HomeStackNavigator: React.FC = () => {
   const { theme } = useAppTheme();
 
@@ -35,7 +43,6 @@ export const HomeStackNavigator: React.FC = () => {
         component={DetailsScreen}
         options={{
           title: 'Team Details',
-          headerBackTitleVisible: false,
         }}
       />
     </HomeStack.Navigator>
@@ -48,9 +55,7 @@ export const MainNavigator: React.FC = () => {
   return (
     <Tab.Navigator
       initialRouteName="HomeTab"
-      screenOptions={({ route }) => ({
-        headerShown: route.name === 'FavouritesTab',
-        headerTitle: 'Saved Favourites',
+      screenOptions={{
         headerStyle: { backgroundColor: theme.colors.surface },
         headerTintColor: theme.colors.textPrimary,
         tabBarStyle: {
@@ -62,16 +67,7 @@ export const MainNavigator: React.FC = () => {
         },
         tabBarActiveTintColor: theme.colors.primary,
         tabBarInactiveTintColor: theme.colors.textMuted,
-        tabBarIcon: ({ color, size }) => {
-          let iconName = 'home';
-          if (route.name === 'HomeTab') {
-            iconName = 'activity';
-          } else if (route.name === 'FavouritesTab') {
-            iconName = 'heart';
-          }
-          return <Feather name={iconName} size={size} color={color} />;
-        },
-      })}
+      }}
     >
       <Tab.Screen
         name="HomeTab"
@@ -79,6 +75,7 @@ export const MainNavigator: React.FC = () => {
         options={{
           tabBarLabel: 'Home',
           headerShown: false,
+          tabBarIcon: renderHomeIcon,
         }}
       />
       <Tab.Screen
@@ -86,6 +83,8 @@ export const MainNavigator: React.FC = () => {
         component={FavouritesScreen}
         options={{
           tabBarLabel: 'Favourites',
+          headerTitle: 'Saved Favourites',
+          tabBarIcon: renderFavouritesIcon,
         }}
       />
     </Tab.Navigator>

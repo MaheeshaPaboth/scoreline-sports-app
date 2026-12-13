@@ -1,3 +1,4 @@
+import { sportsApi } from '../api/sportsApi';
 import { createSlice, createAsyncThunk, PayloadAction } from '@reduxjs/toolkit';
 import { SportsTeam, getCachedTeams, saveCachedTeams } from '../../../shared/services/storage';
 import { RootState } from '../../../app/store';
@@ -33,15 +34,7 @@ export const fetchSportsItems = createAsyncThunk<
   }
 
   try {
-    const response = await fetch(
-      'https://www.thesportsdb.com/api/v1/json/3/search_all_teams.php?l=English%20Premier%20League'
-    );
-    if (!response.ok) {
-      return rejectWithValue('Failed to load teams.');
-    }
-
-    const data = await response.json();
-    const teams: SportsTeam[] = data.teams ?? [];
+    const teams = await sportsApi.fetchTeams();
     await saveCachedTeams(teams); // Save last loaded list for offline access
     return teams;
   } catch {

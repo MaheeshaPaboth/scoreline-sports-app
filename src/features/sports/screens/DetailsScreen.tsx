@@ -1,3 +1,4 @@
+import { sportsApi } from '../api/sportsApi';
 import React, { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
@@ -15,12 +16,15 @@ import { HomeStackParamList } from '../../../navigation/types';
 import { useAppDispatch, useAppSelector } from '../../../app/store';
 import { toggleFavourite } from '../../favourites/slice/favouritesSlice';
 import { SportsTeam } from '../../../shared/services/storage';
-import { colors, spacing, typography } from '../../../theme';
+import { useAppTheme } from '../../../shared/hooks/useAppTheme';
+import { ThemeColors, spacing, typography } from '../../../theme';
 
 type Props = NativeStackScreenProps<HomeStackParamList, 'Details'>;
 
 export default function DetailsScreen({ route }: Props) {
   const { itemId } = route.params;
+  const { theme: { colors } } = useAppTheme();
+  const styles = React.useMemo(() => makeStyles(colors), [colors]);
   const dispatch = useAppDispatch();
 
   const isOffline = useAppSelector((state) => state.sports.isOffline);
@@ -52,12 +56,9 @@ export default function DetailsScreen({ route }: Props) {
     }
 
     try {
-      const res = await fetch(
-        `https://www.thesportsdb.com/api/v1/json/3/lookupteam.php?id=${itemId}`
-      );
-      const data = await res.json();
-      if (data.teams && data.teams.length > 0) {
-        setTeam(data.teams[0]);
+      const result = await sportsApi.fetchTeamById(itemId);
+      if (result) {
+        setTeam(result);
       } else {
         setError('Team not found.');
       }
@@ -126,7 +127,7 @@ export default function DetailsScreen({ route }: Props) {
 
 export { DetailsScreen };
 
-const styles = StyleSheet.create({
+const makeStyles = (colors: ThemeColors) => StyleSheet.create({
   container: { padding: spacing.lg, backgroundColor: colors.background, flexGrow: 1 },
   center: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: spacing.lg },
   badge: { width: 140, height: 140, alignSelf: 'center', marginBottom: spacing.lg },

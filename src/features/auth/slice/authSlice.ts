@@ -1,3 +1,4 @@
+import { authApi } from '../api/authApi';
 import { createSlice, createAsyncThunk } from '@reduxjs/toolkit';
 import {
   AuthUser,
@@ -28,27 +29,22 @@ export const loginUser = createAsyncThunk(
   'auth/login',
   async (credentials: { username: string; password: string }, { rejectWithValue }) => {
     try {
-      const response = await fetch('https://dummyjson.com/auth/login', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(credentials),
-      });
-      const data = await response.json();
-      if (!response.ok) {
-        return rejectWithValue(data.message || 'Invalid credentials');
+      const data = await authApi.login(credentials);
+      const token = data.accessToken ?? data.token;
+      if (!token) {
+        return rejectWithValue('Sign-in returned no session token. Please try again.');
       }
-
       const userSession: AuthUser = {
         id: data.id,
         username: data.username,
         firstName: data.firstName,
         lastName: data.lastName,
-        token: data.accessToken ?? data.token,
+        token,
       };
       await saveAuthSession(userSession);
       return userSession;
-    } catch {
-      return rejectWithValue('Network error. Please try again.');
+    } catch (error) {
+      return rejectWithValue(error instanceof Error ? error.message : 'Unable to sign in.');
     }
   }
 );
@@ -60,17 +56,9 @@ export const registerUser = createAsyncThunk(
     { rejectWithValue }
   ) => {
     try {
-      const response = await fetch('https://dummyjson.com/users/add', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload),
-      });
-      if (!response.ok) {
-        return rejectWithValue('Registration failed');
-      }
-      return await response.json();
-    } catch {
-      return rejectWithValue('Network error during registration.');
+      return await authApi.register(payload);
+    } catch (error) {
+      return rejectWithValue(error instanceof Error ? error.message : 'Unable to register.');
     }
   }
 );

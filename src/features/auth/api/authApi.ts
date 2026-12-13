@@ -6,7 +6,7 @@ export interface LoginCredentials {
 export interface RegisterPayload {
   username: string;
   password: string;
-  email: string;
+  email?: string;
   firstName: string;
   lastName: string;
 }
@@ -14,7 +14,7 @@ export interface RegisterPayload {
 export interface AuthApiResponse {
   id: number;
   username: string;
-  email: string;
+  email?: string;
   firstName: string;
   lastName: string;
   gender?: string;
@@ -67,3 +67,4 @@ export const authApi = {
     return data;
   },
 };
+

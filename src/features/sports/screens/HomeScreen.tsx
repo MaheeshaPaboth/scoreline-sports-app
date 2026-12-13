@@ -15,7 +15,6 @@ import { fetchSportsItems } from '../slice/sportsSlice';
 import { toggleFavourite } from '../../favourites/slice/favouritesSlice';
 import { logoutUser } from '../../auth/slice/authSlice';
 import { TeamCard } from '../components/TeamCard';
-import { OfflineBanner } from '../../../shared/components/OfflineBanner';
 import { LoadingView } from '../../../shared/components/LoadingView';
 import { ErrorView } from '../../../shared/components/ErrorView';
 import { EmptyView } from '../../../shared/components/EmptyView';
@@ -36,7 +35,7 @@ export const HomeScreen: React.FC<Props> = ({ navigation }) => {
   const { theme, isDark, toggleTheme } = useAppTheme();
   const dispatch = useAppDispatch();
   const user = useAppSelector((state) => state.auth.user);
-  const { items, loading, error, isOffline } = useAppSelector((state) => state.sports);
+  const { items, loading, error } = useAppSelector((state) => state.sports);
   const favouriteItems = useAppSelector((state) => state.favourites.items);
 
   useEffect(() => {
@@ -53,8 +52,6 @@ export const HomeScreen: React.FC<Props> = ({ navigation }) => {
 
   return (
     <View style={[styles.container, { backgroundColor: theme.colors.background }]}>
-      {/* Offline Status Banner */}
-      <OfflineBanner visible={isOffline} />
 
       {/* Header bar displaying user's name & logout */}
       <View
@@ -185,8 +182,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   iconBtn: {
-    width: 40,
-    height: 40,
+    width: spacing.minTouchTarget,
+    height: spacing.minTouchTarget,
     borderRadius: 20,
     alignItems: 'center',
     justifyContent: 'center',

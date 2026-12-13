@@ -170,8 +170,8 @@ const styles = StyleSheet.create({
   },
   favouriteButton: {
     padding: spacing.xs,
-    minWidth: 32,
-    minHeight: 32,
+    minWidth: spacing.minTouchTarget,
+    minHeight: spacing.minTouchTarget,
     alignItems: 'center',
     justifyContent: 'center',
   },

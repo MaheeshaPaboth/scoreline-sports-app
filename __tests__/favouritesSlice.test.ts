@@ -31,3 +31,4 @@ describe('favouritesSlice Reducer', () => {
     expect(removedState.items).toHaveLength(0);
   });
 });
+
