@@ -25,8 +25,20 @@ A successful [Android build](https://github.com/MaheeshaPaboth/scoreline-sports-
 - **Pass a team ID to Details.** Both tabs can open the same club without copying a team object into navigation state. Details looks up the ID online or resolves it against saved records offline.
 - **Refresh on reconnect.** The NetInfo listener remembers the previous connection state. An offline-to-online transition refreshes the list automatically. A single banner above the tabs shows when saved data is in use.
 
+## Screenshots
+
+Captured on an Android emulator. Select a screenshot to view it at full size.
+
+| Login | Home | Team details |
+| --- | --- | --- |
+| [![Scoreline sign-in form](docs/screenshots/login.png)](docs/screenshots/login.png) | [![Premier League team list](docs/screenshots/home.png)](docs/screenshots/home.png) | [![Arsenal team details](docs/screenshots/details.png)](docs/screenshots/details.png) |
+
+| Favourites | Offline mode |
+| --- | --- |
+| [![Arsenal saved in Favourites](docs/screenshots/favourites.png)](docs/screenshots/favourites.png) | [![Cached teams and the offline banner in airplane mode](docs/screenshots/offline.png)](docs/screenshots/offline.png) |
+
 ## Verification and demonstration
 
 Run `npm run typecheck`, `npm run lint` and `npm test -- --runInBand`. The tests cover reducer transitions, input rules, the offline banner and team-card interactions. Dark mode is the selected bonus.
 
-The [demo guide](DEMO_SCRIPT.md) covers the recording sequence. The submission requires actual device screenshots of Login, Home, Details, Favourites and offline mode, plus the student's narrated video.
+The [demo guide](DEMO_SCRIPT.md) covers the recording sequence.
