@@ -1,6 +1,6 @@
 import type { SportsTeam } from '../../../shared/services/storage';
 
-const baseUrl = 'https://www.thesportsdb.com/api/v1/json/3';
+const baseUrl = 'https://www.thesportsdb.com/api/v1/json/123';
 
 async function loadTeams(path: string): Promise<SportsTeam[]> {
   const response = await fetch(baseUrl + path);
