@@ -1,157 +1,32 @@
-# Scoreline - Sports & Leagues Hub (Offline-First)
+# Scoreline
 
-**Student Index:** 234009A  
-**Domain (Last Digit = 9):** Sports (Teams, Leagues & Details)  
-**Twist (Second to Last Digit = 0):** Offline-first Resilience  
-**Framework:** React Native (TypeScript)
+IN3210 Assignment 2 ? Index 234009A. The last numeric digit (9) selects Sports. The preceding digit (0) selects offline-first discovery.
 
----
+Scoreline lists English Premier League clubs from TheSportsDB. Sign in with the demo account, open a club to read about its stadium and history, and tap the heart to keep it in Favourites. After the first successful download, the saved list and favourites remain readable offline. Team badges use remote image URLs, so images that the device has never loaded may be unavailable offline.
 
-## 🌟 Overview & Key Features
+## Run the app
 
-**Scoreline** is a high-performance, accessible, and offline-resilient mobile application designed to explore sports leagues, teams, and stadium details. 
+1. Clone this repository and run `npm ci --legacy-peer-deps` using Node 18 or newer.
+2. For Android, install JDK 17 and Android Studio with SDK Platform 35 and Build Tools 35.0.0. Set `JAVA_HOME` and `ANDROID_HOME`, then start an emulator or connect a phone with USB debugging.
+3. Start Metro with `npm start`. In a second terminal, run `npm run android`.
+4. For iOS, use macOS with Xcode. Run `bundle install` in the root and `bundle exec pod install` inside `ios/`. Return to the root and run `npm run ios` with Metro running.
+5. On Login, tap **Quick-fill Demo Credentials**, then **Sign In**. DummyJSON provides the demo user `emilys` with password `emilyspass`. Registration calls its simulated user creation endpoint. Use the demo account to sign in.
 
-- **Domain (Sports):** Consumes **The SportsDB API** to browse teams across major sports leagues, view comprehensive team badges, banners, formed years, stadiums, and official websites.
-- **Twist (Offline-First):** 
-  - **Instant Cache Hydration:** Displays the last loaded sports list and all saved favourites immediately on startup, even without an active internet connection.
-  - **Offline Banner:** Prominently displays an orange offline warning banner (`wifi-off` Feather icon) whenever network connection is lost.
-  - **Auto-Refresh on Reconnect:** Listens to network state transitions using `@react-native-community/netinfo` and automatically re-fetches and synchronizes sports data the moment internet connectivity is restored.
-- **Strict Security (Keychain/Keystore):** User authentication tokens are stored in hardware-backed secure storage via `react-native-keychain`. **AsyncStorage and MMKV are strictly avoided for auth tokens.**
-- **Robust Input Validation:** Form validation utilizing `react-hook-form` and `zod` schemas on both Login and Register screens.
-- **Persistent Favourites:** Allows bookmarking favourite clubs and saving them persistently via local storage, surviving app kills and restarts.
-- **Accessible & Adaptive UI:** Meets the $\ge 48\text{dp}$ touch target requirement, uses unified theme tokens, supports **Dark Mode**, and exclusively uses **Feather icons**.
+A successful [Android build](https://github.com/MaheeshaPaboth/scoreline-sports-app/actions/workflows/android.yml) provides a downloadable **Scoreline-Android** artifact. Extract the APK and install it on Android. This assignment build uses the standard development signing key.
 
----
+## Architecture
 
-## 🏗️ Architecture Overview
+`App.tsx` installs Redux and the theme provider. `src/navigation/` switches between the auth stack and the Home and Favourites tabs. The Home stack owns the Details route. Each feature under `src/features/` contains its screens and related state or API code. Shared storage, connectivity monitoring and reusable views live in `src/shared/`. Colours, spacing and text styles live in `src/theme/`.
 
-The codebase is organized using a **feature-based modular architecture**, isolating UI components, state management, and API clients per domain:
+## Key decisions
 
-```
-src/
-├── app/                        # Application store configuration
-│   ├── store.ts                # Redux Toolkit store & typed hooks
-│   └── rootReducer.ts          # Combined root reducer
-├── navigation/                 # React Navigation routing
-│   ├── types.ts                # Strictly typed route parameters
-│   ├── RootNavigator.tsx       # Auth session check & switch navigator
-│   ├── AuthNavigator.tsx       # Native stack (Login, Register)
-│   └── MainNavigator.tsx       # Bottom Tabs (Home, Favourites) + Details Stack
-├── theme/                      # Centralized design tokens
-│   ├── colors.ts               # Light and Dark mode palettes
-│   ├── spacing.ts              # Consistent touch targets (>=48dp) and spacing
-│   ├── typography.ts           # Heading, body, and caption styles
-│   └── index.ts                # Unified theme export
-├── shared/                     # Cross-feature reusable infrastructure
-│   ├── components/             # OfflineBanner, PrimaryButton, Card, ErrorView, LoadingView, EmptyView
-│   ├── hooks/                  # useNetworkStatus (NetInfo listener), useAppTheme
-│   ├── services/               # storage.ts (AsyncStorage), keychain.ts (react-native-keychain)
-│   └── types/                  # Common TypeScript interfaces
-└── features/                   # Domain-specific modules
-    ├── auth/                   # DummyJSON authentication
-    │   ├── api/authApi.ts
-    │   ├── slice/authSlice.ts
-    │   ├── screens/LoginScreen.tsx
-    │   └── screens/RegisterScreen.tsx
-    ├── sports/                 # The SportsDB feed & details
-    │   ├── api/sportsApi.ts
-    │   ├── slice/sportsSlice.ts # Caches list, offline states, thunks
-    │   ├── components/TeamCard.tsx
-    │   ├── screens/HomeScreen.tsx
-    │   └── screens/DetailsScreen.tsx # Receives itemId ONLY
-    └── favourites/             # Persistent favourites
-        ├── slice/favouritesSlice.ts
-        └── screens/FavouritesScreen.tsx
-```
+- **Redux Toolkit thunks** coordinate network requests and local storage. The sports thunk checks connectivity, saves a successful response and reads the last list when a request fails. Screens can display existing clubs while a refresh runs.
+- **Separate storage by purpose.** The Keychain service stores the authentication session and clears it on logout. AsyncStorage holds public team data, favourites and the theme preference. Favourites contain enough team information to read Details without another request.
+- **Pass a team ID to Details.** Both tabs can open the same club without copying a team object into navigation state. Details looks up the ID online or resolves it against saved records offline.
+- **Refresh on reconnect.** The NetInfo listener remembers the previous connection state. An offline-to-online transition refreshes the list automatically. A single banner above the tabs shows when saved data is in use.
 
----
+## Verification and demonstration
 
-## ⚡ State Management: Why Redux Toolkit (RTK)?
+Run `npm run typecheck`, `npm run lint` and `npm test -- --runInBand`. The tests cover reducer transitions, input rules, the offline banner and team-card interactions. Dark mode is the selected bonus.
 
-For this project, **Redux Toolkit (RTK)** was chosen over vanilla Redux, Redux-Saga, or MobX for the following architectural reasons:
-
-1. **Explicit Thunk Control for Offline Fallback:**  
-   In `sportsSlice.ts`, `createAsyncThunk` allows fine-grained interception of network calls. If the device is offline or the network request fails, RTK thunks seamlessly fall back to the persisted local cache without blowing away previously rendered data or throwing unhandled UI crashes.
-2. **Predictable Unidirectional Data Flow:**  
-   Handling multiple concurrent asynchronous events (session restoration from Keychain, network status changes, cache hydration from local storage, and pull-to-refresh) is predictable and deterministic.
-3. **Boilerplate Reduction & Type Safety:**  
-   RTK includes Immer under the hood for immutable updates without boilerplate, and couples with TypeScript to provide fully typed dispatch and selector hooks (`useAppDispatch`, `useAppSelector`).
-
----
-
-## 🔐 3 Key Engineering Decisions
-
-### 1. Hardware-Backed Keychain for Auth vs. AsyncStorage for Cache
-* **Decision:** Split the persistence architecture into distinct security tiers. Authentication tokens and user credentials are exclusively stored using `react-native-keychain` (iOS Keychain & Android Keystore), while non-sensitive sports feeds and favourites are stored in `AsyncStorage`.
-* **Rationale:** Mobile storage like AsyncStorage or unencrypted MMKV stores data in plaintext on device disk storage, exposing tokens to root exploits and backup extraction. Using Keychain enforces hardware-backed cryptographic protection while maintaining fast read speeds for public sports data.
-
-### 2. Passing Only `itemId` to Details Screen (Decoupled Navigation)
-* **Decision:** The `HomeFeed` stack navigates to `Details` with `{ itemId: string }` only, never passing the serialized team object through route parameters.
-* **Rationale:** Passing large state objects through navigation route parameters bloats memory, violates navigation state serialization standards, and leads to stale data. Passing `itemId` forces `DetailsScreen` to load fresh data independently while retaining a graceful fallback to the existing Redux cache if offline.
-
-### 3. Reactive Auto-Refresh on Network Reconnect
-* **Decision:** Implemented `useNetworkStatus` with NetInfo event listeners that track state transitions from `offline` $\rightarrow$ `online`.
-* **Rationale:** Instead of forcing the user to manually trigger a pull-to-refresh after recovering cell reception or Wi-Fi, the app detects the reconnect event and silently dispatches a background refresh (`fetchSportsItems(true)`), fulfilling the core assignment twist seamlessly.
-
----
-
-## 📱 Screenshots & Visual Walkthrough
-
-| 1. Login (Zod Validation) | 2. Home Feed (SportsDB) | 3. Offline Mode Banner |
-|:---:|:---:|:---:|
-| Inputs validated with react-hook-form & Zod. DummyJSON credentials pre-fill available. | Team cards with badges, league pills, and responsive touch targets $\ge 48\text{dp}$. | Orange `wifi-off` banner appears when disconnected; cached list remains visible. |
-
-| 4. Team Details (Item ID Only) | 5. Persistent Favourites | 6. Dark Mode (Bonus +5) |
-|:---:|:---:|:---:|
-| Loads specific team by ID, with stadium, formed year, and favourite toggle. | Bookmarked teams persist across app restarts via AsyncStorage. | Full dark theme palette with contrast-compliant tokens. |
-
----
-
-## 🚀 Getting Started & Setup
-
-### Prerequisites
-- Node.js $\ge 18$
-- npm or yarn
-- Android Studio / Xcode (for running on emulator or physical device)
-
-### Installation
-```bash
-# Clone the repository
-git clone https://github.com/your-username/scoreline-sports-app.git
-cd scoreline-sports-app
-
-# Install dependencies
-npm install --legacy-peer-deps
-```
-
-### Running the App
-```bash
-# Start Metro bundler
-npm start
-
-# Run on Android
-npm run android
-
-# Run on iOS
-npm run ios
-```
-
-### Running Tests & Linting
-```bash
-# Run unit tests and component tests (Jest + RNTL)
-npm test
-
-# Run TypeScript compilation check
-npm run typecheck
-
-# Run ESLint validation
-npm run lint
-```
-
----
-
-## 🧪 Testing Summary
-
-- **Unit Tests:** Redux slices (`authSlice`, `sportsSlice`, `favouritesSlice`) covering offline caching, thunk hydration, and state transitions.
-- **Component Tests (RNTL):** `OfflineBanner.test.tsx` and `TeamCard.test.tsx` verifying component visibility, Feather icon rendering, and touch event handlers.
-- **Status:** **5 test suites passed, 12 tests passed, 0 failures.**
+The [demo guide](DEMO_SCRIPT.md) covers the recording sequence. The submission requires actual device screenshots of Login, Home, Details, Favourites and offline mode, plus the student's narrated video.
