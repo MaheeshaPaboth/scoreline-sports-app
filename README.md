@@ -37,8 +37,7 @@ Captured on an Android emulator. Select a screenshot to view it at full size.
 | --- | --- |
 | [![Arsenal saved in Favourites](docs/screenshots/favourites.png)](docs/screenshots/favourites.png) | [![Cached teams and the offline banner in airplane mode](docs/screenshots/offline.png)](docs/screenshots/offline.png) |
 
-## Verification and demonstration
+## Verification
 
 Run `npm run typecheck`, `npm run lint` and `npm test -- --runInBand`. The tests cover reducer transitions, input rules, the offline banner and team-card interactions. Dark mode is the selected bonus.
 
-The [demo guide](DEMO_SCRIPT.md) covers the recording sequence.
