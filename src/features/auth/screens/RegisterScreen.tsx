@@ -42,7 +42,7 @@ export default function RegisterScreen({ navigation }: Props) {
     return dispatch(registerUser(data))
       .unwrap()
       .then(() => {
-        Alert.alert('Registration Simulated', 'User created via DummyJSON! Please log in.', [
+        Alert.alert('Registration Simulated', 'This service does not save new accounts. Use an existing test account to sign in.', [
           { text: 'OK', onPress: () => navigation.navigate('Login') },
         ]);
       })
@@ -62,7 +62,7 @@ export default function RegisterScreen({ navigation }: Props) {
             <Feather name="user" size={18} color={colors.textSecondary} />
             <TextInput
               style={styles.input}
-              placeholder="First Name (e.g. John)"
+              placeholder="First Name"
               placeholderTextColor={colors.textMuted}
               value={value}
               onChangeText={onChange}
@@ -81,7 +81,7 @@ export default function RegisterScreen({ navigation }: Props) {
             <Feather name="user" size={18} color={colors.textSecondary} />
             <TextInput
               style={styles.input}
-              placeholder="Last Name (e.g. Doe)"
+              placeholder="Last Name"
               placeholderTextColor={colors.textMuted}
               value={value}
               onChangeText={onChange}

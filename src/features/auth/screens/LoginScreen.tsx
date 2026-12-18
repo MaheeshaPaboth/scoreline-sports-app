@@ -29,7 +29,6 @@ export default function LoginScreen({ navigation }: Props) {
   const {
     control,
     handleSubmit,
-    setValue,
     formState: { errors },
   } = useForm<LoginFormValues>({
     resolver: zodResolver(loginSchema),
@@ -38,11 +37,6 @@ export default function LoginScreen({ navigation }: Props) {
 
   const onSubmit = (data: LoginFormValues) => {
     dispatch(loginUser(data));
-  };
-
-  const fillDemo = () => {
-    setValue('username', 'emilys');
-    setValue('password', 'emilyspass');
   };
 
   return (
@@ -57,7 +51,7 @@ export default function LoginScreen({ navigation }: Props) {
             <Feather name="user" size={18} color={colors.textSecondary} />
             <TextInput
               style={styles.input}
-              placeholder="Username (e.g. emilys)"
+              placeholder="Username"
               placeholderTextColor={colors.textMuted}
               autoCapitalize="none"
               value={value}
@@ -77,7 +71,7 @@ export default function LoginScreen({ navigation }: Props) {
             <Feather name="lock" size={18} color={colors.textSecondary} />
             <TextInput
               style={styles.input}
-              placeholder="Password (e.g. emilyspass)"
+              placeholder="Password"
               placeholderTextColor={colors.textMuted}
               secureTextEntry
               value={value}
@@ -90,10 +84,6 @@ export default function LoginScreen({ navigation }: Props) {
       {errors.password && <Text style={styles.errorText}>{errors.password.message}</Text>}
 
       {error && <Text style={styles.errorText}>{error}</Text>}
-
-      <Pressable onPress={fillDemo} style={styles.quickFill}>
-        <Text style={styles.quickFillText}>Quick-fill Demo Credentials (emilys / emilyspass)</Text>
-      </Pressable>
 
       <Pressable
         style={styles.button}
@@ -129,8 +119,6 @@ const makeStyles = (colors: ThemeColors) => StyleSheet.create({
   },
   input: { flex: 1, marginLeft: spacing.sm, ...typography.body, color: colors.textPrimary },
   errorText: { ...typography.caption, color: colors.error, marginTop: spacing.xs },
-  quickFill: { minHeight: spacing.minTouchTarget, justifyContent: 'center', marginTop: spacing.sm, paddingVertical: spacing.xs, alignItems: 'center' },
-  quickFillText: { ...typography.captionBold, color: colors.primary, textDecorationLine: 'underline' },
   button: {
     backgroundColor: colors.primary,
     minHeight: spacing.minTouchTarget,

@@ -2,7 +2,7 @@
 
 IN3210 Assignment 2 ? Index 234009A. The last numeric digit (9) selects Sports. The preceding digit (0) selects offline-first discovery.
 
-Scoreline lists English Premier League clubs from TheSportsDB. Sign in with the demo account, open a club to read about its stadium and history, and tap the heart to keep it in Favourites. After the first successful download, the saved list and favourites remain readable offline. Team badges use remote image URLs, so images that the device has never loaded may be unavailable offline.
+Scoreline lists English Premier League clubs from TheSportsDB. Sign in, open a club to read about its stadium and history, and tap the heart to keep it in Favourites. After the first successful download, the saved list and favourites remain readable offline. Team badges use remote image URLs, so images that the device has never loaded may be unavailable offline.
 
 ## Run the app
 
@@ -10,7 +10,7 @@ Scoreline lists English Premier League clubs from TheSportsDB. Sign in with the 
 2. For Android, install JDK 17 and Android Studio with SDK Platform 35 and Build Tools 35.0.0. Set `JAVA_HOME` and `ANDROID_HOME`, then start an emulator or connect a phone with USB debugging.
 3. Start Metro with `npm start`. In a second terminal, run `npm run android`.
 4. For iOS, use macOS with Xcode. Run `bundle install` in the root and `bundle exec pod install` inside `ios/`. Return to the root and run `npm run ios` with Metro running.
-5. On Login, tap **Quick-fill Demo Credentials**, then **Sign In**. DummyJSON provides the demo user `emilys` with password `emilyspass`. Registration calls its simulated user creation endpoint. Use the demo account to sign in.
+5. On Login, enter username `emilys` and password `emilyspass`, then tap **Sign In**. This is the DummyJSON test account provided for assessment. Registration calls a simulated user creation endpoint and does not persist new accounts; use the existing test account to sign in.
 
 A successful [Android build](https://github.com/MaheeshaPaboth/scoreline-sports-app/actions/workflows/android.yml) provides a downloadable **Scoreline-Android** artifact. Extract the APK and install it on Android. This assignment build uses the standard development signing key.
 
@@ -29,9 +29,9 @@ A successful [Android build](https://github.com/MaheeshaPaboth/scoreline-sports-
 
 Captured on an Android emulator. Select a screenshot to view it at full size.
 
-| Login | Home | Team details |
-| --- | --- | --- |
-| [![Scoreline sign-in form](docs/screenshots/login.png)](docs/screenshots/login.png) | [![Premier League team list](docs/screenshots/home.png)](docs/screenshots/home.png) | [![Arsenal team details](docs/screenshots/details.png)](docs/screenshots/details.png) |
+| Home | Team details |
+| --- | --- |
+| [![Premier League team list](docs/screenshots/home.png)](docs/screenshots/home.png) | [![Arsenal team details](docs/screenshots/details.png)](docs/screenshots/details.png) |
 
 | Favourites | Offline mode |
 | --- | --- |

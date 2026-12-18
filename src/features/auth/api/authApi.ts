@@ -28,7 +28,6 @@ const DUMMY_JSON_BASE_URL = 'https://dummyjson.com';
 export const authApi = {
   /**
    * Login using DummyJSON API
-   * Standard demo user: emilys / emilyspass
    */
   login: async (credentials: LoginCredentials): Promise<AuthApiResponse> => {
     const response = await fetch(`${DUMMY_JSON_BASE_URL}/auth/login`, {
